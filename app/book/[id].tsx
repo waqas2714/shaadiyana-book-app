@@ -12,27 +12,37 @@ import { getBookById } from '../../services/googleBooks';
 import RatingStars from '../../components/RatingStars';
 import PrimaryButton from '../../components/PrimaryButton';
 import ScreenHeader from '../../components/ScreenHeader';
+import { fetchBookRatingByISBN } from '../../services/ratings';
 
 export default function BookDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-
+  
   const [book, setBook] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [externalRating, setExternalRating] = useState<{
+  average: number;
+  count: number;
+  } | null>(null);
 
-  useEffect(() => {
-    const fetchBook = async () => {
-      try {
-        const data = await getBookById(id);
-        setBook(data);
-      } catch (error) {
-        console.log(error);
-      } finally {
-        setLoading(false);
+useEffect(() => {
+  const fetchBook = async () => {
+    try {
+      const data = await getBookById(id);
+      setBook(data);
+
+      if (data.isbn) {
+        const rating = await fetchBookRatingByISBN(data.isbn);
+        setExternalRating(rating);
       }
-    };
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchBook();
-  }, [id]);
+  fetchBook();
+}, [id]);
 
   if (loading) {
     return (
@@ -58,10 +68,19 @@ export default function BookDetailsScreen() {
         Published in {book.publishedDate?.split('-')[0]}
       </Text>
 
-      <RatingStars rating={book.averageRating} />
+      <RatingStars
+        rating={externalRating?.average || book.averageRating || 0}
+      />
 
       <Text style={styles.ratingText}>
-        {book.averageRating || 0} ({book.ratingsCount || 0} reviews)
+        {externalRating?.average?.toFixed(1) ||
+          book.averageRating ||
+          0}{' '}
+        (
+        {externalRating?.count ||
+          book.ratingsCount ||
+          0}{' '}
+        reviews)
       </Text>
 
       <Text style={styles.sectionTitle}>About the author</Text>
