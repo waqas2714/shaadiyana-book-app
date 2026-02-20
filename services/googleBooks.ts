@@ -33,6 +33,12 @@ export async function getBookById(id: string) {
 
   const item = await response.json();
 
+  const identifiers = item.volumeInfo.industryIdentifiers || [];
+
+  const isbn =
+    identifiers.find((id: any) => id.type === 'ISBN_13')?.identifier ||
+    identifiers.find((id: any) => id.type === 'ISBN_10')?.identifier;
+
   return {
     id: item.id,
     title: item.volumeInfo.title,
@@ -40,7 +46,6 @@ export async function getBookById(id: string) {
     publishedDate: item.volumeInfo.publishedDate,
     description: item.volumeInfo.description,
     thumbnail: item.volumeInfo.imageLinks?.thumbnail,
-    averageRating: item.volumeInfo.averageRating,
-    ratingsCount: item.volumeInfo.ratingsCount,
+    isbn,
   };
 }
