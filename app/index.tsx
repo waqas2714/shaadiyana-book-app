@@ -1,13 +1,55 @@
-import { View, Text, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useState, useEffect } from 'react';
+
+import { searchBooks } from '../services/googleBooks';
+import { Book } from '../types/book';
+import { useDebounce } from '../hooks/useDebounce';
+import SearchResultItem from '../components/SearchResultItem';
 
 export default function SearchScreen() {
   const router = useRouter();
 
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const debouncedQuery = useDebounce(query, 500);
+
+  useEffect(() => {
+    if (debouncedQuery.length < 3) {
+      setResults([]);
+      return;
+    }
+
+    const fetchBooks = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const books = await searchBooks(debouncedQuery);
+        setResults(books);
+      } catch (err) {
+        setError('Failed to fetch books. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBooks();
+  }, [debouncedQuery]);
+
   return (
     <View style={styles.container}>
-      
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
@@ -16,7 +58,6 @@ export default function SearchScreen() {
 
         <Text style={styles.title}>Search Book</Text>
 
-        {/* Spacer to balance header */}
         <View style={{ width: 24 }} />
       </View>
 
@@ -27,9 +68,21 @@ export default function SearchScreen() {
           placeholder="Book title or author"
           placeholderTextColor="#999"
           style={styles.input}
+          value={query}
+          onChangeText={setQuery}
         />
       </View>
 
+      {loading && <ActivityIndicator style={{ marginTop: 20 }} />}
+
+      {error && <Text style={styles.error}>{error}</Text>}
+
+      <FlatList
+        data={results}
+        keyExtractor={(item) => item.id}
+        style={{ marginTop: 20 }}
+        renderItem={({ item }) => <SearchResultItem book={item} />}
+      />
     </View>
   );
 }
@@ -41,19 +94,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 60,
   },
-
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 30,
   },
-
   title: {
     fontSize: 18,
     fontWeight: '600',
   },
-
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -62,13 +112,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 50,
   },
-
   icon: {
     marginRight: 8,
   },
-
   input: {
     flex: 1,
     fontSize: 16,
+  },
+  error: {
+    marginTop: 20,
+    color: 'red',
   },
 });
