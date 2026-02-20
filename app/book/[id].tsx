@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { getBookById } from '../../services/googleBooks';
 import RatingStars from '../../components/RatingStars';
 import PrimaryButton from '../../components/PrimaryButton';
+import ScreenHeader from '../../components/ScreenHeader';
 
 export default function BookDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +45,9 @@ export default function BookDetailsScreen() {
   if (!book) return null;
 
   return (
+  <View style={{ flex: 1, backgroundColor: '#F2F2F2' }}>
+    <ScreenHeader showSearch />
+
     <ScrollView contentContainerStyle={styles.container}>
       <Image source={{ uri: book.thumbnail }} style={styles.image} />
 
@@ -60,6 +64,11 @@ export default function BookDetailsScreen() {
         {book.averageRating || 0} ({book.ratingsCount || 0} reviews)
       </Text>
 
+      <Text style={styles.sectionTitle}>About the author</Text>
+      <Text style={styles.description}>
+        {book.description?.replace(/<[^>]+>/g, '')}
+      </Text>
+
       <Text style={styles.sectionTitle}>Overview</Text>
       <Text style={styles.description}>
         {book.description?.replace(/<[^>]+>/g, '')}
@@ -70,7 +79,8 @@ export default function BookDetailsScreen() {
         onPress={() => alert('Marked as read')}
       />
     </ScrollView>
-  );
+  </View>
+);
 }
 
 const styles = StyleSheet.create({
