@@ -3,5 +3,10 @@ export interface Book {
   title: string;
   authors: string[];
   publishedDate?: string;
+  description?: string;
   thumbnail?: string;
+  isbn?: string;
+
+  averageRating?: number;
+  ratingsCount?: number;
 }

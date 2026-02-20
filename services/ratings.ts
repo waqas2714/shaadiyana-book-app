@@ -1,28 +1,54 @@
 import { Rating } from '../types/rating';
 
-export async function fetchBookRatingByISBN(
+export async function fetchOpenLibraryRatingByISBN(
   isbn: string
 ): Promise<Rating | null> {
   try {
     const response = await fetch(
-      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`
+      `https://openlibrary.org/search.json?isbn=${isbn}`
     );
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch ratings');
-    }
-
+    
+    
+    if (!response.ok) return null;
+    
     const data = await response.json();
-    const bookData = data[`ISBN:${isbn}`];
+    if (!data.docs || data.docs.length === 0) return null;
 
-    if (!bookData || !bookData.rating) return null;
+    const book = data.docs[0];
+
+    if (!book.ratings_average || !book.ratings_count) return null;
 
     return {
-      average: bookData.rating.average,
-      count: bookData.rating.count,
+      average: book.ratings_average,
+      count: book.ratings_count,
+      source: 'openlibrary',
     };
   } catch (error) {
-    console.log(error);
     return null;
   }
+}
+
+export async function resolveBookRating(
+  googleRating?: number,
+  googleCount?: number,
+  isbn?: string
+): Promise<Rating | null> {
+  // Use Google rating if strong enough
+  if (googleRating && googleCount && googleCount > 0) {
+    return {
+      average: googleRating,
+      count: googleCount,
+      source: 'google',
+    };
+  }
+  
+  // Fallback to Open Library
+  if (isbn) {
+    const openLibraryRating = await fetchOpenLibraryRatingByISBN(isbn);
+    if (openLibraryRating) {
+      return openLibraryRating;
+    }
+  }
+
+  return null;
 }

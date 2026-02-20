@@ -22,7 +22,7 @@ export async function searchBooks(query: string): Promise<Book[]> {
   );
 }
 
-export async function getBookById(id: string) {
+export async function getBookById(id: string): Promise<Book> {
   const response = await fetch(
     `https://www.googleapis.com/books/v1/volumes/${id}`
   );
@@ -32,6 +32,9 @@ export async function getBookById(id: string) {
   }
 
   const item = await response.json();
+
+  console.log("book details data is ", JSON.stringify(item));
+
 
   const identifiers = item.volumeInfo.industryIdentifiers || [];
 
@@ -47,5 +50,7 @@ export async function getBookById(id: string) {
     description: item.volumeInfo.description,
     thumbnail: item.volumeInfo.imageLinks?.thumbnail,
     isbn,
+    averageRating: item.volumeInfo.averageRating,
+    ratingsCount: item.volumeInfo.ratingsCount,
   };
 }

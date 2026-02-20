@@ -12,37 +12,42 @@ import { getBookById } from '../../services/googleBooks';
 import RatingStars from '../../components/RatingStars';
 import PrimaryButton from '../../components/PrimaryButton';
 import ScreenHeader from '../../components/ScreenHeader';
-import { fetchBookRatingByISBN } from '../../services/ratings';
+import { resolveBookRating } from '../../services/ratings';
+import { Book } from '@/types/book';
 
 export default function BookDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   
-  const [book, setBook] = useState<any>(null);
+  const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
-  const [externalRating, setExternalRating] = useState<{
-  average: number;
-  count: number;
+  const [rating, setRating] = useState<{
+    average: number;
+    count: number;
+    source: string;
   } | null>(null);
+  
+  useEffect(() => {
+    const fetchBook = async () => {
+      try {
+        const data = await getBookById(id);
+        setBook(data);
 
-useEffect(() => {
-  const fetchBook = async () => {
-    try {
-      const data = await getBookById(id);
-      setBook(data);
+        const resolvedRating = await resolveBookRating(
+          data.averageRating,
+          data.ratingsCount,
+          data.isbn
+        );
 
-      if (data.isbn) {
-        const rating = await fetchBookRatingByISBN(data.isbn);
-        setExternalRating(rating);
+        setRating(resolvedRating);
+      } catch (error) {
+        console.log(error);
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  fetchBook();
-}, [id]);
+    fetchBook();
+  }, [id]);
 
   if (loading) {
     return (
@@ -68,19 +73,11 @@ useEffect(() => {
         Published in {book.publishedDate?.split('-')[0]}
       </Text>
 
-      <RatingStars
-        rating={externalRating?.average || book.averageRating || 0}
-      />
+      <RatingStars rating={rating?.average || 0} />
 
       <Text style={styles.ratingText}>
-        {externalRating?.average?.toFixed(1) ||
-          book.averageRating ||
-          0}{' '}
-        (
-        {externalRating?.count ||
-          book.ratingsCount ||
-          0}{' '}
-        reviews)
+        {rating?.average?.toFixed(1) || 0} (
+        {rating?.count || 0} reviews)
       </Text>
 
       <Text style={styles.sectionTitle}>About the author</Text>
