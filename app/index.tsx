@@ -29,6 +29,7 @@ export default function SearchScreen() {
   useEffect(() => {
     if (debouncedQuery.length < 3) {
       setResults([]);
+      setError(null);
       return;
     }
 
@@ -36,10 +37,19 @@ export default function SearchScreen() {
       try {
         setLoading(true);
         setError(null);
+
         const books = await searchBooks(debouncedQuery);
-        setResults(books);
-      } catch (err) {
-        setError('Failed to fetch books. Please try again.');
+
+        if (books.length === 0) {
+          setResults([]);
+        } else {
+          setResults(books);
+        }
+      } catch (err: any) {
+        setError(
+          err.message ||
+            'Something went wrong while searching. Please try again.'
+        );
       } finally {
         setLoading(false);
       }
@@ -57,7 +67,6 @@ export default function SearchScreen() {
         </TouchableOpacity>
 
         <Text style={styles.title}>Search Book</Text>
-
         <View style={{ width: 24 }} />
       </View>
 
@@ -76,6 +85,15 @@ export default function SearchScreen() {
       {loading && <ActivityIndicator style={{ marginTop: 20 }} />}
 
       {error && <Text style={styles.error}>{error}</Text>}
+
+      {!loading &&
+        !error &&
+        results.length === 0 &&
+        debouncedQuery.length >= 3 && (
+          <Text style={styles.emptyText}>
+            No books found. Try a different search.
+          </Text>
+        )}
 
       <FlatList
         data={results}
@@ -122,5 +140,11 @@ const styles = StyleSheet.create({
   error: {
     marginTop: 20,
     color: 'red',
+    textAlign: 'center',
+  },
+  emptyText: {
+    marginTop: 20,
+    textAlign: 'center',
+    color: '#777',
   },
 });

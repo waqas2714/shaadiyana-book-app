@@ -8,27 +8,34 @@ import {
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+
 import { getBookById } from '../../services/googleBooks';
+import { resolveBookRating } from '../../services/ratings';
+import { Book } from '../../types/book';
+
 import RatingStars from '../../components/RatingStars';
 import PrimaryButton from '../../components/PrimaryButton';
 import ScreenHeader from '../../components/ScreenHeader';
-import { resolveBookRating } from '../../services/ratings';
-import { Book } from '@/types/book';
 
 export default function BookDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  
+
   const [book, setBook] = useState<Book | null>(null);
-  const [loading, setLoading] = useState(true);
   const [rating, setRating] = useState<{
     average: number;
     count: number;
     source: string;
   } | null>(null);
-  
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
     const fetchBook = async () => {
       try {
+        setError(null);
+        setLoading(true);
+
         const data = await getBookById(id);
         setBook(data);
 
@@ -39,14 +46,17 @@ export default function BookDetailsScreen() {
         );
 
         setRating(resolvedRating);
-      } catch (error) {
-        console.log(error);
+      } catch (err: any) {
+        setError(
+          err.message ||
+            'Failed to load book details. Please try again later.'
+        );
       } finally {
         setLoading(false);
       }
     };
 
-    fetchBook();
+    if (id) fetchBook();
   }, [id]);
 
   if (loading) {
@@ -57,56 +67,67 @@ export default function BookDetailsScreen() {
     );
   }
 
-  if (!book) return null;
+  if (error) {
+    return (
+      <View style={styles.loader}>
+        <Text style={styles.errorText}>{error}</Text>
+      </View>
+    );
+  }
+
+  if (!book) {
+    return (
+      <View style={styles.loader}>
+        <Text style={styles.errorText}>
+          Book data unavailable.
+        </Text>
+      </View>
+    );
+  }
 
   return (
-  <View style={{ flex: 1, backgroundColor: '#F2F2F2' }}>
-    <ScreenHeader showSearch />
+    <View style={{ flex: 1, backgroundColor: '#F2F2F2' }}>
+      <ScreenHeader showSearch />
 
-    <ScrollView contentContainerStyle={styles.container}>
-      <Image source={{ uri: book.thumbnail }} style={styles.image} />
+      <ScrollView contentContainerStyle={styles.container}>
+        <Image source={{ uri: book.thumbnail }} style={styles.image} />
 
-      <Text style={styles.title}>{book.title}</Text>
-      <Text style={styles.author}>{book.authors.join(', ')}</Text>
+        <Text style={styles.title}>{book.title}</Text>
+        <Text style={styles.author}>{book.authors.join(', ')}</Text>
 
-      <Text style={styles.published}>
-        Published in {book.publishedDate?.split('-')[0]}
-      </Text>
+        <Text style={styles.published}>
+          Published in {book.publishedDate?.split('-')[0]}
+        </Text>
 
-      <RatingStars rating={rating?.average || 0} />
+        <RatingStars rating={rating?.average || 0} />
 
-      <Text style={styles.ratingText}>
-        {rating?.average?.toFixed(1) || 0} (
-        {rating?.count || 0} reviews)
-      </Text>
+        <Text style={styles.ratingText}>
+          {rating?.average?.toFixed(1) || 0} (
+          {rating?.count || 0} reviews)
+        </Text>
 
-      <Text style={styles.sectionTitle}>About the author</Text>
-      <Text style={styles.description}>
-        {book.description?.replace(/<[^>]+>/g, '')}
-      </Text>
+        <Text style={styles.sectionTitle}>Overview</Text>
+        <Text style={styles.description}>
+          {book.description?.replace(/<[^>]+>/g, '')}
+        </Text>
 
-      <Text style={styles.sectionTitle}>Overview</Text>
-      <Text style={styles.description}>
-        {book.description?.replace(/<[^>]+>/g, '')}
-      </Text>
-
-      <PrimaryButton
-        title="✓ Book Read"
-        onPress={() => alert('Marked as read')}
-      />
-    </ScrollView>
-  </View>
-);
+        <PrimaryButton
+          title="✓ Book Read"
+          onPress={() => alert('Marked as read')}
+        />
+      </ScrollView>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
     padding: 20,
-    backgroundColor: '#F2F2F2',
   },
   loader: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   image: {
     width: 220,
@@ -145,5 +166,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     lineHeight: 20,
+  },
+  errorText: {
+    color: 'red',
+    textAlign: 'center',
+    paddingHorizontal: 20,
   },
 });

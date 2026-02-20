@@ -1,17 +1,14 @@
 import { Rating } from '../types/rating';
+import { safeFetch } from './api';
 
 export async function fetchOpenLibraryRatingByISBN(
   isbn: string
 ): Promise<Rating | null> {
   try {
-    const response = await fetch(
+    const data = await safeFetch<any>(
       `https://openlibrary.org/search.json?isbn=${isbn}`
     );
-    
-    
-    if (!response.ok) return null;
-    
-    const data = await response.json();
+
     if (!data.docs || data.docs.length === 0) return null;
 
     const book = data.docs[0];
@@ -23,7 +20,7 @@ export async function fetchOpenLibraryRatingByISBN(
       count: book.ratings_count,
       source: 'openlibrary',
     };
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -33,7 +30,6 @@ export async function resolveBookRating(
   googleCount?: number,
   isbn?: string
 ): Promise<Rating | null> {
-  // Use Google rating if strong enough
   if (googleRating && googleCount && googleCount > 0) {
     return {
       average: googleRating,
@@ -41,13 +37,9 @@ export async function resolveBookRating(
       source: 'google',
     };
   }
-  
-  // Fallback to Open Library
+
   if (isbn) {
-    const openLibraryRating = await fetchOpenLibraryRatingByISBN(isbn);
-    if (openLibraryRating) {
-      return openLibraryRating;
-    }
+    return await fetchOpenLibraryRatingByISBN(isbn);
   }
 
   return null;
