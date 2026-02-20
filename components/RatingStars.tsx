@@ -9,7 +9,7 @@ export default function RatingStars({ rating = 0 }: Props) {
   const stars = [1, 2, 3, 4, 5];
 
   return (
-    <View style={{ flexDirection: 'row', marginVertical: 6 }}>
+    <View style={{ flexDirection: 'row', marginVertical: 6, margin: 'auto' }}>
       {stars.map((star) => (
         <Ionicons
           key={star}
