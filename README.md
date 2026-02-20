@@ -108,7 +108,7 @@ A centralized `safeFetch` utility is used for all network requests.
 throw {
   message: 'Network error. Please check your internet connection.',
 } as AppError;
-
+```
 Screens catch these errors and display meaningful messages instead of crashing.
 
 ---
