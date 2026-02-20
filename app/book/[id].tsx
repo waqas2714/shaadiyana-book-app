@@ -90,7 +90,9 @@ export default function BookDetailsScreen() {
       <ScreenHeader showSearch />
 
       <ScrollView contentContainerStyle={styles.container}>
-        <Image source={{ uri: book.thumbnail }} style={styles.image} />
+        {book.thumbnail && (
+          <Image source={{ uri: book.thumbnail }} style={styles.image} />
+        )}
 
         <Text style={styles.title}>{book.title}</Text>
         <Text style={styles.author}>{book.authors.join(', ')}</Text>
