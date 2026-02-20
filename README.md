@@ -1,50 +1,136 @@
-# Welcome to your Expo app 👋
+#  Book Explorer App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native (Expo) application that allows users to search for books, view detailed information, and see ratings aggregated from multiple sources.
 
-## Get started
+Built as part of a frontend case study to demonstrate:
+- Clean architecture
+- API integration
+- Error handling
+- Modular structure
+- Unit testing
+- Android compatibility
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+##  Tech Stack
 
-2. Start the app
+- **Framework:** React Native (Expo SDK 54)
+- **Language:** TypeScript
+- **Routing:** Expo Router (file-based routing)
+- **APIs:** Google Books API, Open Library API
+- **Testing:** Jest + React Native Testing Library
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+##  Architecture Overview
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The app follows a clean separation of concerns:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- `app/`  Screens (UI layer)
+- `components/`  Reusable UI components
+- `hooks/`  Custom hooks (e.g., debounce)
+- `services/`  API logic and data transformation
+- `types/`  Shared TypeScript types
 
-## Get a fresh project
+### Layer Responsibilities
 
-When you're ready, run:
+| Layer        | Responsibility |
+|--------------|----------------|
+| **Screens** | UI + state management |
+| **Components** | Reusable presentation logic |
+| **Services** | API calls + data mapping |
+| **Hooks** | Reusable logic (e.g., debounce) |
+| **Types** | Strong typing across the app |
 
-```bash
-npm run reset-project
-```
+---
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+##  Features
 
-## Learn more
+### 1️ Book Search
 
-To learn more about developing your project with Expo, look at the following resources:
+- Debounced search input (500ms delay).
+- Prevents API spamming.
+- Displays search results in a performant `FlatList`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+**API Used:** Google Books API  
+`https://www.googleapis.com/books/v1/volumes?q={query}`
 
-## Join the community
+### 2️ Book Details
 
-Join our community of developers creating universal apps.
+Displays:
+- Book cover
+- Title
+- Authors
+- Published year
+- Description
+- Ratings
+- "Book Read" action button
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+**API Used:** Google Books Details Endpoint  
+`https://www.googleapis.com/books/v1/volumes/{id}`
+
+---
+
+##  Ratings Logic (Multi-Source Strategy)
+
+The app uses a fallback strategy for ratings to ensure the user always sees the best available data.
+
+### Primary Source
+**Google Books:**
+- `averageRating`
+- `ratingsCount`
+
+### Fallback Source
+**Open Library:** `https://openlibrary.org/search.json?isbn={isbn}`
+
+### Resolution Strategy
+
+1. Use Google rating if available and valid.
+2. Otherwise, fallback to Open Library.
+3. If neither is available → show no rating.
+
+*Handled in:* `services/ratings.ts`
+
+---
+
+##  Error Handling Strategy
+
+A centralized `safeFetch` utility is used for all network requests.
+
+### `safeFetch` Responsibilities:
+- Checks `response.ok`.
+- Throws structured `AppError`.
+- Differentiates between network errors and HTTP status errors.
+- Provides user-friendly error messages.
+
+**Example:**
+```typescript
+throw {
+  message: 'Network error. Please check your internet connection.',
+} as AppError;
+
+Screens catch these errors and display meaningful messages instead of crashing.
+
+---
+
+##  Performance Optimization
+
+### Debounced Search
+Implemented using: `hooks/useDebounce.ts`
+
+**Prevents:**
+- Excessive API calls
+- UI lag
+- Rate limiting issues
+
+---
+
+##  Testing Strategy
+
+Unit tests were written for critical logic.
+
+### Tested Modules
+- `useDebounce` hook
+- `resolveBookRating` logic
+- `searchBooks` service
+- `SearchResultItem` rendering
